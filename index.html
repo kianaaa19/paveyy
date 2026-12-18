@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pavey trip planner</title>
+<meta name="claude:search" content="Pavey is a mobile-first city trip planner for Germany and Scandinavia. Pick a city, dates, vibe, pace and daily budget in euros, and it builds a day-by-day route ordered by nearest stops, adjusted for the day's forecast. Edit stops, view the route on a map, track spending in a trip wallet and ask the TinTin assistant. Styled after the IBM Carbon design system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Carbon-style tokens: white/gray10 light theme, gray100 dark theme. Layout: one 8px-grid phone column with a bottom tab bar. */
+:root{
+  --bg:#f4f4f4; --layer:#ffffff; --layer2:#e8e8e8; --text:#161616; --text2:#525252; --text3:#6f6f6f;
+  --border:#e0e0e0; --strong:#8d8d8d; --accent:#0f62fe; --accent-hover:#0353e9; --on-accent:#ffffff;
+  --link:#0f62fe; --error:#da1e28; --warn-bg:#fcf4d6; --warn-bar:#f1c21b; --ok:#198038; --focus:#0f62fe;
+  --font:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif; --mono:'IBM Plex Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#161616; --layer:#262626; --layer2:#393939; --text:#f4f4f4; --text2:#c6c6c6; --text3:#a8a8a8;
+  --border:#393939; --strong:#6f6f6f; --accent:#4589ff; --accent-hover:#0f62fe; --on-accent:#ffffff;
+  --link:#78a9ff; --error:#fa4d56; --warn-bg:#3d3200; --warn-bar:#f1c21b; --ok:#42be65; --focus:#ffffff;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#161616; --layer:#262626; --layer2:#393939; --text:#f4f4f4; --text2:#c6c6c6; --text3:#a8a8a8;
+  --border:#393939; --strong:#6f6f6f; --accent:#4589ff; --accent-hover:#0f62fe; --on-accent:#ffffff;
+  --link:#78a9ff; --error:#fa4d56; --warn-bg:#3d3200; --warn-bar:#f1c21b; --ok:#42be65; --focus:#ffffff;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:400 14px/20px var(--font);-webkit-font-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+h1,h2,h3{font-weight:400;text-wrap:balance}
+.app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;padding-bottom:72px;border-left:1px solid var(--border);border-right:1px solid var(--border)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--text2)}
+.label{font-size:12px;line-height:16px;color:var(--text2);letter-spacing:.32px}
+.top{display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 0 0 16px;background:var(--layer);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+.top b{font-weight:600;font-size:14px}
+.top .sub{color:var(--text2);font-size:12px;margin-left:8px}
+.iconbtn{width:40px;height:40px;border:0;background:transparent;display:grid;place-items:center;color:var(--text)}
+.iconbtn:hover{background:var(--layer2)}
+.ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:square;flex:none}
+.ico.lg{width:20px;height:20px}
+.hero{background:var(--layer);padding:24px 16px;border-bottom:1px solid var(--border)}
+.hero h1{font-size:28px;line-height:36px;font-weight:300;margin-top:8px}
+.hero .where{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--text2)}
+.btn{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;padding:0 16px;border:0;background:var(--accent);color:var(--on-accent);width:100%;text-align:left}
+.btn:hover{background:var(--accent-hover)}
+.btn.sec{background:transparent;color:var(--link);border:1px solid var(--accent)}
+.btn.sec:hover{background:var(--layer2)}
+.btn.ghost{background:transparent;color:var(--link)}
+.btn.ghost:hover{background:var(--layer2)}
+.btn.sm{min-height:32px;padding:0 12px;width:auto}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border)}
+.btnrow .btn{background:var(--layer);color:var(--link)}
+.btnrow .btn.pri{background:var(--accent);color:var(--on-accent)}
+.btnrow .btn:hover{background:var(--layer2)}
+.btnrow .btn.pri:hover{background:var(--accent-hover)}
+.sec-h{padding:24px 16px 8px;display:flex;justify-content:space-between;align-items:center}
+.sec-h h2{font-size:20px;line-height:28px}
+.tile{background:var(--layer);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-top:16px}
+.tile.pad{padding:16px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border);background:var(--layer)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.row .t{font-size:14px;line-height:20px}
+.row .s{font-size:12px;line-height:16px;color:var(--text2)}
+.step-n{width:24px;height:24px;border:1px solid var(--strong);display:grid;place-items:center;font:500 12px var(--mono);flex:none}
+.tag{display:inline-block;height:20px;padding:0 8px;font-size:12px;line-height:20px;background:var(--layer2);color:var(--text)}
+.tag.blue{background:#d0e2ff;color:#001d6c}
+.tag.green{background:#a7f0ba;color:#044317}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.blue{background:#001d6c;color:#d0e2ff}
+:root:not([data-theme="light"]) .tag.green{background:#044317;color:#a7f0ba}}
+:root[data-theme="dark"] .tag.blue{background:#001d6c;color:#d0e2ff}
+:root[data-theme="dark"] .tag.green{background:#044317;color:#a7f0ba}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;height:64px;background:var(--layer);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);z-index:8}
+.nav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;line-height:14px;color:var(--text2);border-top:2px solid transparent}
+.nav button[aria-current="page"]{color:var(--text);border-top-color:var(--accent)}
+.nav button:hover{background:var(--layer2)}
+.field{margin-bottom:24px}
+.field>label,.field>.label{display:block;margin-bottom:8px}
+.input,.select{width:100%;height:40px;padding:0 16px;border:0;border-bottom:1px solid var(--strong);background:var(--bg);color:var(--text)}
+.input.bad,.select.bad{outline:2px solid var(--error);outline-offset:-2px}
+.err{color:var(--error);font-size:12px;line-height:16px;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:32px;padding:0 16px;border:0;background:var(--layer2);color:var(--text);border-radius:16px}
+.chip:hover{background:var(--strong)}
+.chip[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--strong)}
+.seg button{height:40px;border:0;background:transparent;border-right:1px solid var(--strong)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.stepper{display:flex;align-items:center;border-bottom:1px solid var(--strong);background:var(--bg);height:40px}
+.stepper button{width:40px;height:40px;border:0;background:transparent;font-size:20px}
+.stepper button:hover{background:var(--layer2)}
+.stepper output{flex:1;text-align:center}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.switch button{width:48px;height:24px;border:0;border-radius:12px;background:var(--strong);position:relative;flex:none}
+.switch button::after{content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .11s}
+.switch button[aria-checked="true"]{background:var(--ok)}
+.switch button[aria-checked="true"]::after{transform:translateX(24px)}
+.scrim{position:fixed;inset:0;background:rgba(22,22,22,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--layer);width:100%;max-width:480px;max-height:92%;overflow:auto;border-top:1px solid var(--border)}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:0 0 0 16px;height:48px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--layer);z-index:1}
+.sheet .body{padding:24px 16px 16px}
+.note{display:flex;gap:12px;padding:12px 16px;background:var(--warn-bg);border-left:3px solid var(--warn-bar);margin:16px}
+.note.info{background:var(--layer2);border-left-color:var(--accent)}
+.toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:80px;z-index:30;background:var(--text);color:var(--bg);padding:12px 16px;min-width:288px;max-width:448px;display:flex;justify-content:space-between;gap:16px;align-items:center}
+.toast button{pointer-events:auto;border:0;background:transparent;color:var(--accent);font-weight:600}
+:root[data-theme="dark"] .toast button{color:#0f62fe}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast button{color:#0f62fe}}
+.tabs{display:flex;overflow-x:auto;background:var(--layer);border-bottom:1px solid var(--border)}
+.tabs button{flex:none;height:56px;padding:0 16px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--text2);min-width:104px;text-align:left}
+.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent);background:var(--bg)}
+.wx{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--layer);border-bottom:1px solid var(--border)}
+.wx .big{font:300 28px/32px var(--font);font-variant-numeric:tabular-nums}
+.stop{background:var(--layer);border-bottom:1px solid var(--border);padding:16px;display:grid;grid-template-columns:56px 1fr auto;gap:0 12px}
+.stop .time{font:500 14px/20px var(--mono);font-variant-numeric:tabular-nums;background:none;border:0;text-align:left;padding:0;color:var(--link);text-decoration:underline;text-underline-offset:3px;align-self:start;height:20px}
+.stop h3{font-size:16px;line-height:24px;font-weight:600}
+.stop .meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--text2);font-size:12px;line-height:16px;margin-top:4px}
+.stop .acts{display:flex;flex-direction:column}
+.stop .acts .iconbtn{width:32px;height:32px}
+.stop.conflict{box-shadow:inset 3px 0 0 var(--error)}
+.travel{padding:4px 16px 4px 84px;font-size:12px;color:var(--text2);background:var(--bg);border-bottom:1px solid var(--border);line-height:24px;display:flex;gap:8px;align-items:center}
+.mapbox{background:var(--layer);border-bottom:1px solid var(--border)}
+.mapbox svg{display:block;width:100%;height:auto}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.stat.three{grid-template-columns:repeat(3,1fr)}
+.stat>div{background:var(--layer);padding:16px}
+.stat .v{font:300 28px/36px var(--font);font-variant-numeric:tabular-nums}
+.stat.three .v{font-size:20px;line-height:28px}
+.bar{height:8px;background:var(--layer2);margin-top:12px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar i.over{background:var(--error)}
+.empty{padding:48px 16px;text-align:center;background:var(--layer);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.empty svg{width:48px;height:48px;color:var(--strong);margin-bottom:16px}
+.pos{color:var(--ok)}
+.loading{padding:96px 24px;text-align:center}
+.loading .track{height:4px;background:var(--layer2);margin:24px auto 0;max-width:240px;overflow:hidden}
+.loading .track i{display:block;height:100%;width:40%;background:var(--accent);animation:slide 1.1s linear infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;width:100%;max-width:480px;height:0;z-index:7;pointer-events:none}
+.fab button{pointer-events:auto;position:absolute;right:16px;bottom:8px;height:48px;padding:0 16px 0 14px;border:0;background:var(--text);color:var(--bg);display:flex;align-items:center;gap:8px}
+.fab button:hover{opacity:.9}
+.chat{display:flex;flex-direction:column;gap:12px;padding:16px;min-height:200px;max-height:50vh;overflow:auto}
+.msg{max-width:85%;padding:8px 12px;background:var(--layer2);align-self:flex-start;white-space:pre-line}
+.msg.me{background:var(--accent);color:var(--on-accent);align-self:flex-end}
+.chatbar{display:flex;border-top:1px solid var(--border)}
+.chatbar .input{flex:1;border-bottom:0}
+.chatbar .btn{width:48px;justify-content:center;padding:0}
+.sugg{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="layer"></div>
+<script>
+/* ---------- City catalogue ---------- */
+const CITIES={
+  Berlin:{c:'Germany',lat:52.520,lng:13.405,off:0},
+  Hamburg:{c:'Germany',lat:53.551,lng:9.994,off:-0.5},
+  'München':{c:'Germany',lat:48.137,lng:11.575,off:-1},
+  Frankfurt:{c:'Germany',lat:50.110,lng:8.682,off:1},
+  Stuttgart:{c:'Germany',lat:48.778,lng:9.180,off:1},
+  Copenhagen:{c:'Denmark',lat:55.676,lng:12.568,off:-1},
+  'Malmö':{c:'Sweden',lat:55.605,lng:13.001,off:-1},
+  Stockholm:{c:'Sweden',lat:59.329,lng:18.069,off:-3},
+  Oslo:{c:'Norway',lat:59.913,lng:10.752,off:-4}
+};
+const cityLabel=c=>`${c}, ${CITIES[c].c}`;
+// [id, city, name, vibes, indoor, EUR, minutes, opens, closes, lat, lng, blurb]
+const RAW=[
+['be1','Berlin','Brandenburg Gate',['cultural','balanced'],0,0,30,0,24,52.5163,13.3777,'The city’s best-known landmark, lit up after dark.'],
+['be2','Berlin','Reichstag Dome',['cultural'],1,0,60,8,24,52.5186,13.3762,'Glass dome over the parliament with a spiral walkway.'],
+['be3','Berlin','Neues Museum',['cultural'],1,14,90,10,18,52.5200,13.3980,'Egyptian collection including the bust of Nefertiti.'],
+['be4','Berlin','East Side Gallery',['cultural'],0,0,60,0,24,52.5050,13.4397,'A 1.3 km stretch of the Wall covered in murals.'],
+['be5','Berlin','Tiergarten',['nature'],0,0,90,0,24,52.5145,13.3501,'Large central park with lakes and tree-lined paths.'],
+['be6','Berlin','Tempelhofer Feld',['nature','activities'],0,0,90,6,22,52.4731,13.4018,'Former airfield turned open park for walking and cycling.'],
+['be7','Berlin','Mauerpark',['balanced','cafe'],0,0,75,0,24,52.5406,13.4023,'Park with food stalls and a famous Sunday flea market.'],
+['be8','Berlin','Café Einstein Unter den Linden',['cafe'],1,12,60,8,22,52.5167,13.3891,'Viennese-style coffee house with cake and breakfast.'],
+['be9','Berlin','Markthalle Neun',['cafe','balanced'],1,15,75,10,18,52.5021,13.4311,'Historic market hall with street food and local producers.'],
+['be10','Berlin','Berlin TV Tower',['activities'],1,27,60,10,22,52.5208,13.4094,'Observation deck at 203 m above Alexanderplatz.'],
+['be11','Berlin','Deutsches Technikmuseum',['cultural','activities'],1,14,120,9,17,52.4989,13.3783,'Trains, ships and aircraft across a large museum site.'],
+['ha1','Hamburg','Miniatur Wunderland',['activities'],1,22,150,9,18,53.5439,9.9887,'The world’s largest model railway with airport and harbour.'],
+['ha2','Hamburg','Elbphilharmonie Plaza',['cultural','balanced'],1,0,60,9,24,53.5413,9.9841,'Public viewing deck inside the concert hall.'],
+['ha3','Hamburg','Speicherstadt',['cultural','balanced'],0,0,60,0,24,53.5436,9.9889,'Red-brick warehouse district along the canals.'],
+['ha4','Hamburg','Planten un Blomen',['nature'],0,0,90,7,22,53.5636,9.9814,'Botanical garden and park near the old ramparts.'],
+['ha5','Hamburg','Landungsbrücken',['balanced'],0,0,60,0,24,53.5465,9.9704,'Harbour piers with ferries and fish sandwiches.'],
+['ha6','Hamburg','Hamburger Kunsthalle',['cultural'],1,14,90,10,18,53.5555,10.0006,'Art from the Middle Ages to contemporary work.'],
+['ha7','Hamburg','Café Paris',['cafe'],1,15,60,8,24,53.5505,9.9945,'Art nouveau brasserie near the town hall.'],
+['ha8','Hamburg','Alster Promenade',['nature'],0,0,75,0,24,53.5584,9.9979,'Walk along the inner Alster lake.'],
+['ha9','Hamburg','International Maritime Museum',['cultural'],1,15,90,10,18,53.5424,9.9947,'Ship models and naval history in a warehouse.'],
+['ha10','Hamburg','Old Elbe Tunnel',['cultural','activities'],0,0,30,0,24,53.5455,9.9660,'1911 pedestrian tunnel under the river Elbe.'],
+['mu1','München','Marienplatz',['cultural','balanced'],0,0,45,0,24,48.1374,11.5755,'Central square with the New Town Hall glockenspiel.'],
+['mu2','München','English Garden',['nature'],0,0,90,0,24,48.1642,11.6056,'One of Europe’s largest city parks, with a surf wave.'],
+['mu3','München','Deutsches Museum',['cultural','activities'],1,15,150,9,17,48.1299,11.5834,'Science and technology museum on an island in the Isar.'],
+['mu4','München','Viktualienmarkt',['cafe','balanced'],0,12,60,8,20,48.1351,11.5762,'Open-air food market with a beer garden.'],
+['mu5','München','Nymphenburg Palace',['cultural','nature'],1,9,90,9,18,48.1583,11.5033,'Baroque palace with a large landscaped park.'],
+['mu6','München','Olympiapark',['activities'],0,10,90,9,18,48.1755,11.5517,'1972 Olympic site with a tower and viewing platform.'],
+['mu7','München','BMW Museum',['cultural','activities'],1,10,90,10,18,48.1771,11.5560,'Car and motorcycle history next to BMW Welt.'],
+['mu8','München','Munich Residence',['cultural'],1,9,90,9,18,48.1413,11.5796,'Former royal palace with richly decorated halls.'],
+['mu9','München','Café Frischhut',['cafe'],1,8,45,8,18,48.1357,11.5775,'Known for freshly fried Schmalznudel pastries.'],
+['mu10','München','Isar Riverbank',['nature'],0,0,90,0,24,48.1018,11.5545,'Gravel banks and meadows for walking along the Isar.'],
+['st1','Stuttgart','Mercedes-Benz Museum',['cultural','activities'],1,12,120,9,18,48.7882,9.2318,'Spiral museum tracing more than 130 years of cars.'],
+['st2','Stuttgart','Porsche Museum',['cultural','activities'],1,12,90,9,18,48.8340,9.1520,'Sports car history in a striking modern building.'],
+['st3','Stuttgart','Schlossplatz',['balanced','cultural'],0,0,45,0,24,48.7784,9.1801,'Main square with the New Palace and a column fountain.'],
+['st4','Stuttgart','Killesbergpark',['nature'],0,0,75,6,22,48.7977,9.1646,'Hillside park with a lookout tower and a small train.'],
+['st5','Stuttgart','Wilhelma Zoo and Gardens',['nature','activities'],0,20,150,8,17,48.8043,9.2050,'Zoological and botanical garden in a royal park.'],
+['st6','Stuttgart','Staatsgalerie',['cultural'],1,10,90,10,18,48.7799,9.1893,'Old masters and modern art in two connected buildings.'],
+['st7','Stuttgart','Markthalle Stuttgart',['cafe','balanced'],1,10,60,7,18,48.7770,9.1790,'Art nouveau market hall with delis and cafes.'],
+['st8','Stuttgart','Weissenhof Estate',['cultural'],0,5,60,11,18,48.7999,9.1706,'1927 modernist housing estate with a visitor centre.'],
+['st9','Stuttgart','Fernsehturm Stuttgart',['activities'],1,10,60,10,22,48.7556,9.1895,'The first concrete TV tower, with city views.'],
+['fr1','Frankfurt','Römerberg',['cultural','balanced'],0,0,45,0,24,50.1106,8.6821,'Rebuilt medieval square in the old town.'],
+['fr2','Frankfurt','Städel Museum',['cultural'],1,16,120,10,18,50.1030,8.6745,'700 years of European art on the museum embankment.'],
+['fr3','Frankfurt','Main Tower Viewing Platform',['activities'],1,9,45,10,21,50.1128,8.6736,'Open-air platform 200 m above the skyline.'],
+['fr4','Frankfurt','Palmengarten',['nature'],0,9,90,9,18,50.1225,8.6528,'Botanical garden with glasshouses.'],
+['fr5','Frankfurt','Kleinmarkthalle',['cafe','balanced'],1,12,60,8,18,50.1139,8.6843,'Covered market for regional food and snacks.'],
+['fr6','Frankfurt','Senckenberg Natural History Museum',['cultural','activities'],1,12,120,9,17,50.1176,8.6516,'Dinosaur skeletons and a large mineral collection.'],
+['fr7','Frankfurt','Main Riverside Walk',['nature'],0,0,60,0,24,50.1060,8.6700,'Promenade with views of the skyline.'],
+['fr8','Frankfurt','Goethe House',['cultural'],1,10,60,10,18,50.1109,8.6783,'Birthplace and childhood home of Goethe.'],
+['fr9','Frankfurt','Frankfurt Zoo',['nature','activities'],0,15,150,9,17,50.1147,8.7030,'Compact zoo close to the city centre.'],
+['co1','Copenhagen','Nyhavn',['balanced'],0,0,45,0,24,55.6803,12.5906,'Colourful 17th-century harbour front.'],
+['co2','Copenhagen','Tivoli Gardens',['activities'],0,30,150,11,22,55.6736,12.5681,'Historic amusement park in the city centre.'],
+['co3','Copenhagen','The Round Tower',['cultural','activities'],0,4,45,10,20,55.6813,12.5753,'17th-century observatory tower with a spiral ramp.'],
+['co4','Copenhagen','Rosenborg Castle',['cultural'],1,17,90,10,17,55.6858,12.5773,'Renaissance castle holding the crown jewels.'],
+['co5','Copenhagen','Torvehallerne',['cafe','balanced'],1,15,60,10,19,55.6837,12.5688,'Two glass halls of food stalls and smørrebrød.'],
+['co6','Copenhagen','National Museum of Denmark',['cultural'],1,14,120,10,17,55.6726,12.5784,'Danish history from the Stone Age to today.'],
+['co7','Copenhagen','The King’s Garden',['nature'],0,0,60,7,22,55.6859,12.5766,'Oldest royal garden, next to Rosenborg.'],
+['co8','Copenhagen','Freetown Christiania',['cultural','balanced'],0,0,75,8,24,55.6740,12.5994,'Self-governing neighbourhood with murals and workshops.'],
+['co9','Copenhagen','Design Museum Denmark',['cultural'],1,16,90,10,18,55.6906,12.5920,'Danish furniture and industrial design.'],
+['co10','Copenhagen','Coffee Collective Torvehallerne',['cafe'],1,6,45,7,20,55.6840,12.5690,'Local roaster with a counter inside the market.'],
+['ma1','Malmö','Malmöhus Castle and Museums',['cultural'],1,12,90,11,17,55.6054,12.9938,'Renaissance castle with art and history exhibitions.'],
+['ma2','Malmö','Turning Torso',['balanced','cultural'],0,0,30,0,24,55.6131,12.9760,'Twisting skyscraper by Santiago Calatrava, seen from outside.'],
+['ma3','Malmö','Ribersborg Beach and Kallbadhus',['nature','activities'],0,12,90,8,20,55.5990,12.9630,'City beach with a historic sauna and bath house.'],
+['ma4','Malmö','Stortorget and Lilla Torg',['balanced','cafe'],0,0,60,0,24,55.6048,13.0006,'Two old squares with cafes and restaurants.'],
+['ma5','Malmö','Slottsparken',['nature'],0,0,60,0,24,55.6020,12.9970,'Park with canals and a windmill, beside the castle.'],
+['ma6','Malmö','Malmö Konsthall',['cultural'],1,0,75,11,18,55.5980,13.0150,'Large contemporary art space with free entry.'],
+['ma7','Malmö','Malmö Saluhall',['cafe'],1,12,60,10,20,55.6005,12.9919,'Food hall in a restored railway building.'],
+['ma8','Malmö','Folkets Park',['nature','activities'],0,0,60,6,22,55.5915,13.0003,'Free park with a pond, playground and events.'],
+['sk1','Stockholm','Vasa Museum',['cultural'],1,16,120,10,17,59.3281,18.0915,'A 17th-century warship salvaged from the harbour.'],
+['sk2','Stockholm','Gamla Stan',['cultural','balanced'],0,0,90,0,24,59.3251,18.0711,'Medieval old town with cobbled lanes.'],
+['sk3','Stockholm','Skansen',['nature','cultural'],0,20,150,10,16,59.3257,18.1034,'Open-air museum and zoo with historic buildings.'],
+['sk4','Stockholm','Fotografiska',['cultural'],1,22,90,10,23,59.3178,18.0864,'Photography museum on the waterfront.'],
+['sk5','Stockholm','Royal Palace',['cultural'],1,17,90,10,17,59.3268,18.0717,'Official residence of the Swedish monarch.'],
+['sk6','Stockholm','Djurgården Park',['nature'],0,0,90,0,24,59.3260,18.1160,'Green island with trails and waterside paths.'],
+['sk7','Stockholm','ABBA The Museum',['activities','cultural'],1,27,120,10,18,59.3243,18.0958,'Interactive museum on Sweden’s pop group.'],
+['sk8','Stockholm','Vete-Katten',['cafe'],1,10,60,8,19,59.3376,18.0634,'Classic fika bakery open since 1928.'],
+['sk9','Stockholm','Monteliusvägen',['nature'],0,0,45,0,24,59.3190,18.0627,'Short cliffside path with views of the city hall.'],
+['sk10','Stockholm','Östermalms Saluhall',['cafe','balanced'],1,15,60,10,18,59.3375,18.0750,'Brick market hall for seafood and open sandwiches.'],
+['os1','Oslo','Vigeland Sculpture Park',['cultural','nature'],0,0,75,0,24,59.9270,10.7005,'More than 200 sculptures by Gustav Vigeland.'],
+['os2','Oslo','Oslo Opera House',['balanced','cultural'],1,0,45,0,24,59.9075,10.7530,'Marble roof you can walk up for harbour views.'],
+['os3','Oslo','MUNCH',['cultural'],1,20,90,10,18,59.9066,10.7565,'Museum for the work of Edvard Munch.'],
+['os4','Oslo','Akershus Fortress',['cultural'],0,0,75,6,21,59.9075,10.7367,'Medieval fortress above the harbour.'],
+['os5','Oslo','Fram Museum',['cultural','activities'],1,14,90,10,17,59.9036,10.6998,'Polar exploration with the ship Fram on show.'],
+['os6','Oslo','Aker Brygge and Tjuvholmen',['balanced','cafe'],0,0,60,0,24,59.9105,10.7290,'Waterfront quarter with galleries and restaurants.'],
+['os7','Oslo','Ekebergparken',['nature','cultural'],0,0,90,0,24,59.8985,10.7651,'Sculpture park on a hillside above the fjord.'],
+['os8','Oslo','Mathallen Oslo',['cafe','balanced'],1,15,60,11,20,59.9220,10.7527,'Food hall by the river Akerselva.'],
+['os9','Oslo','Tim Wendelboe',['cafe'],1,7,45,8,18,59.9229,10.7575,'Well-known roaster and espresso bar.'],
+['os10','Oslo','Nobel Peace Center',['cultural'],1,14,60,10,18,59.9115,10.7270,'Exhibitions on peace laureates and conflict.'],
+['os11','Oslo','Holmenkollen Ski Jump',['activities'],0,17,90,10,16,59.9639,10.6683,'Ski museum and a viewing tower above the city.']
+];
+const PLACES=RAW.map(r=>({id:r[0],city:r[1],name:r[2],vibes:r[3],indoor:!!r[4],cost:r[5],dur:r[6],open:r[7],close:r[8],lat:r[9],lng:r[10],blurb:r[11]}));
+const byId=id=>PLACES.find(p=>p.id===id);
+const VIBES=[['nature','Nature'],['cafe','Cafe'],['activities','Activities'],['cultural','Cultural'],['balanced','Balanced']];
+const PACE={relaxed:2,balanced:3,fast:4};
+const CATS=['Food & drinks','Attractions','Transport','Shopping','Top up'];
+const eur=n=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2}).format(n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.round(m)%60).padStart(2,'0');
+const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+const isoOf=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)};
+const todayISO=()=>isoOf(new Date());
+const tomorrowISO=()=>{const d=new Date();d.setDate(d.getDate()+1);return isoOf(d)};
+const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return isoOf(d)};
+const fmtDate=(iso,n=0)=>new Date(addDays(iso,n)+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const fmtLong=(iso,n=0)=>new Date(addDays(iso,n)+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+
+/* ---------- Icons ---------- */
+const CLOUD='M4.5 10h7a2.7 2.7 0 000-5.4 3.6 3.6 0 00-6.9.9A2.3 2.3 0 004.5 10z';
+const I={
+ home:'<path d="M2 8l6-5 6 5M3.5 7v6.5h3.5V10h2v3.5h3.5V7"/>',
+ plan:'<rect x="2.5" y="3.5" width="11" height="10"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/>',
+ map:'<path d="M8 14s4.5-4 4.5-7.5a4.5 4.5 0 10-9 0C3.5 10 8 14 8 14z"/><circle cx="8" cy="6.5" r="1.5"/>',
+ wallet:'<rect x="2" y="4" width="12" height="9"/><path d="M2 6.5h12M10.5 9.5h1.5"/>',
+ user:'<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.5-2.5 2.5-4 5-4s4.5 1.5 5 4"/>',
+ info:'<circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5v.5"/>',
+ plus:'<path d="M8 3v10M3 8h10"/>',
+ close:'<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>',
+ up:'<path d="M4 9.5L8 5.5l4 4"/>',
+ down:'<path d="M4 6.5L8 10.5l4-4"/>',
+ swap:'<path d="M3 5.5h9l-2.5-2.5M13 10.5H4l2.5 2.5"/>',
+ warn:'<path d="M8 2.5l6 10.5H2z"/><path d="M8 7v3M8 11.5v.2"/>',
+ arrow:'<path d="M3 8h10M9 4l4 4-4 4"/>',
+ send:'<path d="M2.5 8l11-5-4 10-2-4z"/>',
+ sun:'<circle cx="8" cy="8" r="2.5"/><path d="M8 2v1.5M8 12.5V14M2 8h1.5M12.5 8H14M3.8 3.8l1 1M11.2 11.2l1 1M12.2 3.8l-1 1M4.8 11.2l-1 1"/>',
+ cloud:`<path d="${CLOUD}" transform="translate(0 2)"/>`,
+ rain:`<path d="${CLOUD}"/><path d="M5.5 12.5l-.6 1.5M8.5 12.5l-.6 1.5M11.5 12.5l-.6 1.5"/>`,
+ snow:`<path d="${CLOUD}"/><path d="M5.5 12.5v1.5M8.5 12.5v1.5M11.5 12.5v1.5"/>`,
+ trash:'<path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.5 9h6l.5-9"/>',
+ compass:'<circle cx="8" cy="8" r="6"/><path d="M10.5 5.5L9 9 5.5 10.5 7 7z"/>',
+ chat:'<path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/>',
+ route:'<circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="4" r="1.5"/><path d="M5.5 12H10a2 2 0 000-4H6a2 2 0 010-4h4.5"/>',
+ walk:'<circle cx="8.5" cy="3" r="1.2"/><path d="M8 5.5l-1.5 3 2 1.5-.5 3.5M8 5.5l2 2.5 2 .5M6.5 8.5L5 11"/>',
+ transit:'<rect x="3.5" y="2.5" width="9" height="9"/><path d="M3.5 8h9M5.5 13.5l-1 1M10.5 13.5l1 1"/>'
+};
+const ic=(n,c='')=>`<svg class="ico ${c}" viewBox="0 0 16 16" aria-hidden="true">${I[n]}</svg>`;
+
+/* ---------- Geometry and routing ---------- */
+const rad=x=>x*Math.PI/180;
+function km(a,b){const R=6371,dLa=rad(b.lat-a.lat),dLo=rad(b.lng-a.lng);
+  const h=Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))*1.25} // x1.25: street detour factor
+function leg(a,b){const d=km(a,b);return d<=1.5?{d,min:Math.max(2,Math.ceil(d/4.8*60)),mode:'walk'}:{d,min:Math.ceil(d/22*60)+6,mode:'transit'}}
+function nearestOrder(ids,city){ // nearest-neighbour ordering starting at the city centre
+  const rest=ids.slice(),out=[];let cur=CITIES[city];
+  while(rest.length){let bi=0,bd=1e9;rest.forEach((id,i)=>{const d=km(cur,byId(id));if(d<bd){bd=d;bi=i}});
+    const [id]=rest.splice(bi,1);out.push(id);cur=byId(id)}
+  return out;
+}
+
+/* ---------- Forecast ---------- */
+function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let x=seed||1;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+const MONTH_T=[1,2,6,10,15,18,21,20,16,11,6,2];
+function forecast(city,iso){
+  const r=rng(hash(city+iso)),m=+iso.slice(5,7)-1;
+  const mean=MONTH_T[m]+CITIES[city].off,hi=Math.round(mean+2+r()*3),lo=Math.round(mean-3-r()*3);
+  const wet=r()<0.42,rain=wet?Math.round(55+r()*40):Math.round(r()*45);
+  const cond=rain>=60?(hi<=1?'Snow':'Rain'):(rain>=35?'Cloudy':'Mostly dry');
+  return{hi,lo,rain,cond,icon:cond==='Snow'?'snow':cond==='Rain'?'rain':cond==='Cloudy'?'cloud':'sun'};
+}
+const wetDay=f=>f.rain>=60;
+
+/* ---------- State ---------- */
+const KEY='pavey_app_v2';
+const fresh=()=>({tab:'home',dest:'Berlin',start:tomorrowISO(),days:2,vibe:'balanced',pace:'balanced',budget:120,autoRain:true,
+  plan:null,activeDay:0,confirmed:false,trip:null,txns:[],seed:1});
+let S=fresh();
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(fresh(),JSON.parse(raw))}catch(e){}
+if(!CITIES[S.dest])S.dest='Berlin';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let ui={sheet:null,errors:{},loading:false,toast:null,tight:null,replaceIdx:null,txnErr:'',chat:[{me:0,t:'Hi, I’m TinTin. Ask me about the weather, a coffee stop nearby, your route or your budget.'}]};
+
+/* ---------- Planning ---------- */
+function generate(inp){
+  const used=new Set(),days=[],notes=[],flags=[];
+  const per=PACE[inp.pace]+(inp.vibe==='activities'?1:0);
+  for(let d=0;d<inp.days;d++){
+    const f=forecast(inp.dest,addDays(inp.start,d)),indoorOnly=inp.autoRain&&wetDay(f);
+    const r=rng(hash(inp.dest+inp.start)+d*977+inp.seed*131);
+    let pool=PLACES.filter(p=>p.city===inp.dest&&!used.has(p.id)&&(!indoorOnly||p.indoor));
+    const isMatch=p=>inp.vibe==='balanced'||p.vibes.includes(inp.vibe);
+    const picks=[];let left=inp.budget;
+    const first=pool.filter(isMatch).filter(p=>p.cost<=left);
+    const seedPool=first.length?first:pool.filter(p=>p.cost<=left);
+    if(seedPool.length){const s=seedPool[Math.floor(r()*seedPool.length)];picks.push(s);left-=s.cost}
+    while(picks.length<per){ // grow the cluster by proximity to the picks so far
+      const cx={lat:picks.reduce((a,p)=>a+p.lat,0)/picks.length,lng:picks.reduce((a,p)=>a+p.lng,0)/picks.length};
+      let best=null,bs=1e9;
+      pool.forEach(p=>{if(picks.includes(p)||p.cost>left)return;const sc=km(cx,p)+(isMatch(p)?0:3);if(sc<bs){bs=sc;best=p}});
+      if(!best)break;picks.push(best);left-=best.cost;
+    }
+    picks.forEach(p=>used.add(p.id));
+    if(picks.length<per)notes.push(`Day ${d+1}: only ${picks.length} place${picks.length===1?'':'s'} fit your budget and filters.`);
+    if(indoorOnly)flags.push(d);
+    days.push(nearestOrder(picks.map(p=>p.id),inp.dest).map(id=>({id,custom:null})));
+  }
+  return{days,notes,flags};
+}
+function schedule(stops,city){
+  let prev=null,out=[];
+  stops.forEach((s,i)=>{
+    const p=byId(s.id),lg=prev?leg(prev.p,p):null;
+    const earliest=prev?prev.end+lg.min:9.5*60;
+    const start=s.custom!=null?s.custom:Math.max(earliest,p.open*60);
+    const end=start+p.dur;
+    const x={p,s,start,end,lg,conflict:end>p.close*60};out.push(x);prev=x;
+  });
+  return out;
+}
+function totals(sc,city){let d=0,m=0;
+  sc.forEach((x,i)=>{if(i===0){const l=leg(CITIES[city],x.p);d+=l.d;} else{d+=x.lg.d;m+=x.lg.min}});
+  return{km:d,min:m};
+}
+function tight(stops,city){
+  const sc=schedule(stops,city),dur=sc.reduce((a,x)=>a+x.p.dur,0);
+  if(stops.length>5)return`${stops.length} stops`;
+  if(dur>600)return`${Math.round(dur/60)}h of activity`;
+  return null;
+}
+const dayCost=stops=>stops.reduce((a,s)=>a+byId(s.id).cost,0);
+function nearestTo(ref,list){return list.slice().sort((a,b)=>km(ref,a)-km(ref,b))}
+
+/* ---------- Views ---------- */
+const NAV=[['home','Home','home'],['plan','Plan','plan'],['map','Map','map'],['wallet','Wallet','wallet'],['profile','Profile','user']];
+function topbar(title,sub){return`<div class="top"><div><b>${title}</b>${sub?`<span class="sub">${sub}</span>`:''}</div><button class="iconbtn" data-act="theme" aria-label="Switch theme">${ic('sun')}</button></div>`}
+function wxLine(city,iso){const f=forecast(city,iso);return`${ic(f.icon)}<span>${f.cond}, ${f.hi}°/${f.lo}° · ${f.rain}% rain</span>`}
+
+function homeView(){
+  const has=S.plan&&S.confirmed;const hr=new Date().getHours();
+  const greet=hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
+  const f=forecast(S.dest,todayISO());
+  return topbar('Pavey')+`
+  <section class="hero">
+    <div class="label">${greet}, Guest</div>
+    <h1>${has?esc(cityLabel(S.dest)):'Plan a city day you can actually follow'}</h1>
+    <div class="where">${has?`${ic('plan')}<span>${S.plan.days.length}-day trip from ${fmtLong(S.start)}</span>`:`${ic('map')}<span>Routes ordered by distance, adjusted for the weather.</span>`}</div>
+    <div style="height:24px"></div>
+    <button class="btn" data-act="openIntent"><span>${has?'Plan another trip':'Plan my journey'}</span>${ic('plus','lg')}</button>
+  </section>
+  <div class="wx" style="margin-top:16px;border-top:1px solid var(--border)">${ic(f.icon,'lg')}<div class="grow"><div class="t">${esc(S.dest)} today</div><div class="s muted">${f.cond}, ${f.hi}°/${f.lo}°C · ${f.rain}% chance of rain</div></div></div>
+  ${has?`
+   <div class="sec-h"><h2>Day 1</h2><button class="btn ghost sm" data-act="go" data-tab="plan">Open plan</button></div>
+   <div class="tile" style="margin-top:0">${schedule(S.plan.days[0],S.dest).map(x=>`<div class="row"><span class="mono muted" style="width:48px">${hm(x.start)}</span><div class="grow"><div class="t">${esc(x.p.name)}</div><div class="s">${x.p.dur} min · ${x.p.cost?eur(x.p.cost):'Free'}</div></div></div>`).join('')||'<div class="row"><div class="s">No stops on this day.</div></div>'}</div>`:
+   `<div class="sec-h"><h2>Getting started</h2></div>
+   <div class="tile" style="margin-top:0">
+    ${[['Plan your trip','Choose a city, dates, vibe, pace and a daily budget in euros.'],['Review the route','Stops are grouped by distance and ordered so you backtrack less.'],['Check the weather','Rainy days can switch to indoor places automatically.'],['Track spending','Confirm a plan and your wallet opens with a daily allowance.']].map((s,i)=>`<div class="row"><span class="step-n">${i+1}</span><div class="grow"><div class="t">${s[0]}</div><div class="s">${s[1]}</div></div></div>`).join('')}
+   </div>`}
+  <div class="sec-h"><h2>Available cities</h2></div>
+  <div class="tile pad" style="margin-top:0"><div class="chips">${Object.keys(CITIES).map(c=>`<button class="chip" data-act="pickCity" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  <p class="label" style="margin-top:12px">Germany, Denmark, Sweden and Norway. More cities coming soon.</p></div>`;
+}
+
+function planView(){
+  if(ui.loading)return topbar('Plan')+`<div class="loading"><h2 style="font-size:20px">Building your route</h2><p class="muted" style="margin-top:8px">Checking the forecast, picking nearby places, ordering stops</p><div class="track"><i></i></div></div>`;
+  if(!S.plan)return topbar('Plan')+`<div class="empty">${ic('compass')}<h2 style="font-size:20px">No plan yet</h2><p class="muted" style="margin:8px 0 24px">Start with your city and dates.</p><button class="btn sm" data-act="openIntent"><span>Plan my journey</span>${ic('plus')}</button></div>`;
+  const P=S.plan,d=Math.min(S.activeDay,P.days.length-1),stops=P.days[d],sc=schedule(stops,S.dest),tg=tight(stops,S.dest);
+  const f=forecast(S.dest,addDays(S.start,d)),tt=totals(sc,S.dest);
+  const outdoor=stops.filter(s=>!byId(s.id).indoor).length;
+  const inPlan=new Set(P.days.flat().map(s=>s.id));
+  const ref=sc.length?sc[sc.length-1].p:CITIES[S.dest];
+  const recs=nearestTo(ref,PLACES.filter(p=>p.city===S.dest&&!inPlan.has(p.id)&&(!(S.autoRain&&wetDay(f))||p.indoor))).slice(0,4);
+  const rerouted=P.flags&&P.flags.includes(d);
+  return topbar(S.confirmed?'Your trip':'Review your plan',esc(cityLabel(S.dest)))+`
+  <div class="tabs" role="tablist">${P.days.map((_,i)=>`<button role="tab" aria-selected="${i===d}" data-act="day" data-i="${i}"><div>Day ${i+1}</div><div class="label">${fmtLong(S.start,i)}</div></button>`).join('')}</div>
+  <div class="wx">${ic(f.icon,'lg')}<div class="grow"><div class="big">${f.hi}°<span class="muted" style="font-size:14px"> / ${f.lo}°C</span></div><div class="s muted">${f.cond} · ${f.rain}% chance of rain</div></div>${rerouted?'<span class="tag blue">Indoor route</span>':''}</div>
+  ${wetDay(f)&&outdoor&&!rerouted?`<div class="note">${ic('warn')}<div><div class="t">Rain is likely, and ${outdoor} stop${outdoor>1?'s are':' is'} outdoors.</div><button class="btn ghost sm" style="margin-top:4px;padding:0" data-act="swapIndoor">Swap outdoor stops for indoor ones nearby</button></div></div>`:''}
+  ${P.notes.filter(n=>n.startsWith('Day '+(d+1)+':')).map(n=>`<div class="note info">${ic('info')}<div class="s">${esc(n)}</div></div>`).join('')}
+  ${tg?`<div class="note">${ic('warn')}<div><div class="t">This day looks packed (${tg}).</div>${S.pace!=='relaxed'?`<button class="btn ghost sm" style="margin-top:4px;padding:0" data-act="relax">Switch to relaxed and rebuild</button>`:''}</div></div>`:''}
+  <div class="stat three" style="margin-top:16px"><div><div class="label">Distance</div><div class="v">${tt.km.toFixed(1)} km</div></div><div><div class="label">Travel time</div><div class="v">${tt.min} min</div></div><div><div class="label">Day cost</div><div class="v">${eur(dayCost(stops))}</div></div></div>
+  <div style="margin-top:16px;border-top:1px solid var(--border)">
+  ${sc.length?sc.map((x,i)=>`${i?`<div class="travel">${ic(x.lg.mode)}<span>${x.lg.min} min ${x.lg.mode==='walk'?'walk':'by transit'} · ${x.lg.d.toFixed(1)} km</span></div>`:''}
+   <div class="stop ${x.conflict?'conflict':''}">
+     <button class="time" data-act="editTime" data-i="${i}" aria-label="Edit time for ${esc(x.p.name)}">${hm(x.start)}</button>
+     <div><h3>${esc(x.p.name)}</h3>
+       <div class="meta"><span>${x.p.dur} min</span><span>${x.p.cost?eur(x.p.cost):'Free'}</span><span>${x.p.indoor?'Indoor':'Outdoor'}</span><span>Open ${hm(x.p.open*60)}–${x.p.close===24?'24:00':hm(x.p.close*60)}</span></div>
+       <p class="muted" style="margin-top:8px;font-size:12px;line-height:16px">${esc(x.p.blurb)}</p>
+       ${x.conflict?`<p class="err">Ends at ${hm(x.end)}, after closing time. Move it earlier or swap it.</p>`:''}
+     </div>
+     <div class="acts">
+       <button class="iconbtn" data-act="up" data-i="${i}" aria-label="Move up" ${i===0?'disabled style="opacity:.3"':''}>${ic('up')}</button>
+       <button class="iconbtn" data-act="down" data-i="${i}" aria-label="Move down" ${i===sc.length-1?'disabled style="opacity:.3"':''}>${ic('down')}</button>
+       <button class="iconbtn" data-act="replace" data-i="${i}" aria-label="Replace">${ic('swap')}</button>
+       <button class="iconbtn" data-act="remove" data-i="${i}" aria-label="Remove">${ic('close')}</button>
+     </div></div>`).join(''):`<div class="empty" style="border-top:0">${ic('compass')}<p class="muted">This day is empty. Add a place below.</p></div>`}
+  </div>
+  ${sc.length>1?`<div style="padding:16px"><button class="btn sec sm" data-act="optimize">${ic('route')}<span>Shortest route</span></button></div>`:''}
+  <div class="sec-h"><h2 style="font-size:16px">Nearby additions</h2><span class="label">Budget ${eur(S.budget)} / day</span></div>
+  <div class="tile" style="margin-top:0">${recs.length?recs.map(p=>`<div class="row"><div class="grow"><div class="t">${esc(p.name)}</div><div class="s">${km(ref,p).toFixed(1)} km away · ${p.dur} min · ${p.cost?eur(p.cost):'Free'}</div></div><button class="btn sec sm" data-act="add" data-id="${p.id}">Add</button></div>`).join(''):`<div class="row"><div class="s">No more places available in this city.</div></div>`}</div>
+  <div style="height:24px"></div>
+  <div class="btnrow">
+   <button class="btn" data-act="reroll"><span>Re-roll</span>${ic('swap')}</button>
+   <button class="btn pri" data-act="confirm"><span>${S.confirmed?'Save changes':'Confirm trip'}</span>${ic('arrow')}</button>
+  </div>`;
+}
+
+function mapView(){
+  const C=CITIES[S.dest];
+  if(!S.plan){
+    const places=PLACES.filter(p=>p.city===S.dest);
+    const all=places.concat([C]),cl=Math.cos(rad(C.lat)),X=p=>p.lng*cl,Y=p=>p.lat;
+    const xs=all.map(X),ys=all.map(Y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+    const W=400,H=280,pad=34,sx=(maxX-minX)||1e-3,sy=(maxY-minY)||1e-3,k=Math.min((W-2*pad)/sx,(H-2*pad)/sy);
+    const px=p=>pad+(X(p)-minX)*k+((W-2*pad)-sx*k)/2,py=p=>H-pad-(Y(p)-minY)*k-((H-2*pad)-sy*k)/2;
+    return topbar('Map',esc(cityLabel(S.dest)))+`
+    <div class="mapbox">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map preview of ${esc(S.dest)}">
+        <defs>
+          <pattern id="map-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="var(--border)" stroke-width="1"/></pattern>
+        </defs>
+        <rect width="${W}" height="${H}" fill="url(#map-grid)"/>
+        <g fill="none" stroke="var(--strong)" stroke-width="5" opacity=".16" stroke-linecap="round">
+          <path d="M-20 62 C85 88 110 18 210 52 S330 118 430 74"/>
+          <path d="M-20 214 C85 180 140 248 230 202 S330 160 430 224"/>
+          <path d="M95 -20 C120 65 70 125 118 190 S160 260 145 300"/>
+          <path d="M300 -20 C265 60 330 115 286 180 S270 245 310 300"/>
+        </g>
+        <g fill="var(--strong)" opacity=".55">
+          ${places.map(p=>`<circle cx="${px(p).toFixed(1)}" cy="${py(p).toFixed(1)}" r="4"/>`).join('')}
+        </g>
+        <circle cx="${px(C).toFixed(1)}" cy="${py(C).toFixed(1)}" r="8" fill="var(--layer)" stroke="var(--accent)" stroke-width="2"/>
+        <circle cx="${px(C).toFixed(1)}" cy="${py(C).toFixed(1)}" r="3" fill="var(--accent)"/>
+        <text x="${(px(C)+13).toFixed(1)}" y="${(py(C)-10).toFixed(1)}" font-size="11" fill="var(--text)" font-family="IBM Plex Sans,sans-serif" stroke="var(--layer)" stroke-width="3" paint-order="stroke">${esc(S.dest)} centre</text>
+      </svg>
+    </div>
+    <div class="tile pad" style="margin-top:0">
+      <div style="display:flex;align-items:center;gap:8px">${ic('map')}<strong>Route preview</strong><span class="tag" style="margin-left:auto">Ready to plan</span></div>
+      <p class="muted" style="margin-top:8px">Your map is ready for ${esc(S.dest)}. Once you create an itinerary, your stops, visit order and estimated travel legs will appear here.</p>
+      <button class="btn" style="margin-top:16px" data-act="openIntent"><span>Plan my journey</span>${ic('arrow')}</button>
+    </div>
+    <div class="sec-h"><h2 style="font-size:16px">Places in this city</h2><span class="label">${places.length} saved places</span></div>
+    <div class="tile" style="margin-top:0">${places.slice(0,5).map(p=>`<div class="row"><span class="step-n">${ic('map')}</span><div class="grow"><div class="t">${esc(p.name)}</div><div class="s">${p.indoor?'Indoor place':'Outdoor place'} · ${p.cost?eur(p.cost):'Free'}</div></div></div>`).join('')}</div>`;
+  }
+  const d=Math.min(S.activeDay,S.plan.days.length-1),sc=schedule(S.plan.days[d],S.dest);
+  const all=PLACES.filter(p=>p.city===S.dest).concat([{lat:C.lat,lng:C.lng}]);
+  const cl=Math.cos(rad(C.lat)),X=p=>p.lng*cl,Y=p=>p.lat;
+  const xs=all.map(X),ys=all.map(Y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const W=400,H=320,pad=40,sx=(maxX-minX)||1e-3,sy=(maxY-minY)||1e-3,k=Math.min((W-2*pad)/sx,(H-2*pad)/sy);
+  const px=p=>pad+(X(p)-minX)*k+((W-2*pad)-sx*k)/2,py=p=>H-pad-(Y(p)-minY)*k-((H-2*pad)-sy*k)/2;
+  const pts=[C].concat(sc.map(x=>x.p)),route=pts.map(p=>`${px(p).toFixed(1)},${py(p).toFixed(1)}`).join(' ');
+  const tt=totals(sc,S.dest);
+  return topbar('Map',esc(cityLabel(S.dest)))+`
+  <div class="tabs" role="tablist">${S.plan.days.map((_,i)=>`<button role="tab" aria-selected="${i===d}" data-act="day" data-i="${i}">Day ${i+1}</button>`).join('')}</div>
+  <div class="mapbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Route for day ${d+1}">
+    <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--border)" stroke-width="1"/></pattern></defs>
+    <rect width="${W}" height="${H}" fill="url(#g)"/>
+    ${all.slice(0,-1).map(p=>`<circle cx="${px(p).toFixed(1)}" cy="${py(p).toFixed(1)}" r="3" fill="var(--strong)"/>`).join('')}
+    ${sc.length?`<polyline points="${route}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4"/>`:''}
+    <rect x="${(px(C)-5).toFixed(1)}" y="${(py(C)-5).toFixed(1)}" width="10" height="10" fill="var(--text)"/>
+    <text x="${(px(C)+9).toFixed(1)}" y="${(py(C)+4).toFixed(1)}" font-size="10" fill="var(--text)" font-family="IBM Plex Sans,sans-serif" stroke="var(--layer)" stroke-width="3" paint-order="stroke">Start</text>
+    ${sc.map((x,i)=>`<g><circle cx="${px(x.p).toFixed(1)}" cy="${py(x.p).toFixed(1)}" r="12" fill="var(--accent)"/><text x="${px(x.p).toFixed(1)}" y="${(py(x.p)+4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="IBM Plex Mono,monospace">${i+1}</text>
+      <text x="${(px(x.p)+16).toFixed(1)}" y="${(py(x.p)+4).toFixed(1)}" font-size="10" fill="var(--text)" font-family="IBM Plex Sans,sans-serif" stroke="var(--layer)" stroke-width="3" paint-order="stroke">${esc(x.p.name.length>22?x.p.name.slice(0,21)+'…':x.p.name)}</text></g>`).join('')}
+  </svg></div>
+  <div class="stat"><div><div class="label">Distance</div><div class="v">${tt.km.toFixed(1)} km</div></div><div><div class="label">Travel time</div><div class="v">${tt.min} min</div></div></div>
+  <div class="tile" style="margin-top:16px">${sc.map((x,i)=>`<div class="row"><span class="step-n" style="background:var(--accent);border-color:var(--accent);color:#fff">${i+1}</span><div class="grow"><div class="t">${esc(x.p.name)}</div><div class="s">${hm(x.start)}–${hm(x.end)}${x.lg?` · ${x.lg.min} min ${x.lg.mode==='walk'?'walk':'transit'} from previous`:''}</div></div></div>`).join('')||'<div class="row"><div class="s">No stops on this day.</div></div>'}</div>`;
+}
+
+function walletView(){
+  if(!S.trip)return topbar('Wallet')+`<div class="empty">${ic('wallet')}<h2 style="font-size:20px">No trip wallet</h2><p class="muted" style="margin:8px 0 24px">Confirm a plan and Pavey opens a wallet with your budget.</p><button class="btn sm" data-act="${S.plan?'go':'openIntent'}" data-tab="plan"><span>${S.plan?'Review plan':'Plan my journey'}</span>${ic('arrow')}</button></div>`;
+  const T=S.trip,spent=S.txns.filter(t=>t.amt<0).reduce((a,t)=>a-t.amt,0),top=S.txns.filter(t=>t.amt>0).reduce((a,t)=>a+t.amt,0);
+  const budget=T.budget+top,left=budget-spent,pct=Math.min(100,spent/budget*100),allow=left/Math.max(1,T.days);
+  return topbar('Wallet',esc(T.name))+`
+  <div class="stat"><div><div class="label">Left</div><div class="v" style="${left<0?'color:var(--error)':''}">${eur(left)}</div></div><div><div class="label">Per day (${T.days} days)</div><div class="v">${eur(Math.max(0,Math.round(allow*100)/100))}</div></div></div>
+  <div class="tile pad" style="margin-top:0;border-top:0"><div style="display:flex;justify-content:space-between"><span class="label">Spent ${eur(spent)}</span><span class="label">Budget ${eur(budget)}</span></div><div class="bar"><i class="${left<0?'over':''}" style="width:${pct}%"></i></div></div>
+  <div class="sec-h"><h2>Transactions</h2><button class="btn sec sm" data-act="openTxn">Add expense</button></div>
+  ${S.txns.length?`<div class="tile" style="margin-top:0">${S.txns.map(t=>`<div class="row"><div class="grow"><div class="t">${esc(t.title)}</div><div class="s">${esc(t.cat)} · ${fmtDate(t.date)}</div></div><div class="num ${t.amt>0?'pos':''}">${t.amt>0?'+':'−'}${eur(Math.abs(t.amt))}</div><button class="iconbtn" data-act="delTxn" data-id="${t.id}" aria-label="Delete">${ic('trash')}</button></div>`).join('')}</div>`
+   :`<div class="empty">${ic('wallet')}<p class="muted">No expenses yet. Log your first one.</p></div>`}`;
+}
+
+function profileView(){
+  const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+  return topbar('Profile')+`
+  <section class="hero"><div class="label">Account</div><h1>Guest</h1><p class="muted" style="margin-top:8px">Trips are saved on this device.</p></section>
+  <div class="sec-h"><h2>Preferences</h2></div>
+  <div class="tile" style="margin-top:0">
+    <div class="row"><div class="grow"><div class="t">Default vibe</div></div><span class="tag">${VIBES.find(v=>v[0]===S.vibe)[1]}</span></div>
+    <div class="row"><div class="grow"><div class="t">Default pace</div></div><span class="tag">${S.pace[0].toUpperCase()+S.pace.slice(1)}</span></div>
+    <div class="row"><div class="grow"><div class="t">Daily budget</div></div><span class="tag">${eur(S.budget)}</span></div>
+    <div class="row"><div class="grow"><div class="t">Rain: switch to indoor places</div><div class="s">On rainy days Pavey prefers indoor stops</div></div><div class="switch"><button role="switch" aria-checked="${S.autoRain}" aria-label="Rain rerouting" data-act="autoRain"></button></div></div>
+    <div class="row"><div class="grow"><div class="t">Dark theme</div></div><div class="switch"><button role="switch" aria-checked="${dark}" aria-label="Dark theme" data-act="theme"></button></div></div>
+  </div>
+  <div class="sec-h"><h2>How Pavey works</h2></div>
+  <div class="tile" style="margin-top:0">
+   ${[
+    ['Pick your trip','City, start date, number of days (up to 30), vibe, pace and a daily budget in euros.'],
+    ['Find places','Pavey keeps places in your budget and matches them to your vibe. A place never repeats across days.'],
+    ['Group by distance','Each day starts from one place and grows outward to the closest matches, so stops are near each other.'],
+    ['Order the route','Stops are sequenced nearest-first from the city centre. Short hops are walking, longer ones transit.'],
+    ['Check the forecast','If rain is likely, the day switches to indoor places. You can also swap outdoor stops with one tap.'],
+    ['Pace the day','Relaxed is 2 stops, balanced 3, fast 4. Activities adds one. Days start at 9:30. More than 5 stops or 10 hours triggers a warning.'],
+    ['Confirm and track','Saving creates a wallet with your budget × days, and shows what is left each day.']
+   ].map((s,i)=>`<div class="row" style="align-items:flex-start"><span class="step-n">${i+1}</span><div class="grow"><div class="t" style="font-weight:600">${s[0]}</div><div class="s" style="font-size:14px;line-height:20px;margin-top:4px">${s[1]}</div></div></div>`).join('')}
+  </div>
+  <div style="padding:24px 16px"><button class="btn sec" data-act="reset"><span>Clear saved trips</span>${ic('trash')}</button></div>`;
+}
+
+/* ---------- Sheets ---------- */
+function intentSheet(){
+  const e=ui.errors;
+  return`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Plan my journey">
+  <header><b>Plan my journey</b><button class="iconbtn" data-act="closeSheet" aria-label="Close">${ic('close')}</button></header>
+  <div class="body">
+   <div class="field"><label class="label" for="i-dest">Where</label>
+     <select class="select" id="i-dest" data-f="dest">${Object.keys(CITIES).map(c=>`<option value="${esc(c)}" ${S.dest===c?'selected':''}>${esc(cityLabel(c))}</option>`).join('')}</select></div>
+   <div class="field"><label class="label" for="i-start">Start date</label>
+     <input class="input ${e.date?'bad':''}" id="i-start" type="date" data-f="start" min="${todayISO()}" value="${S.start}">
+     ${e.date?`<div class="err">${e.date}</div>`:''}</div>
+   <div class="field"><div class="label">Days</div>
+     <div class="stepper"><button data-act="dm" aria-label="Fewer days">−</button><output id="i-days" class="num">${S.days}</output><button data-act="dp" aria-label="More days">+</button></div>
+     ${e.days?`<div class="err">${e.days}</div>`:''}</div>
+   <div class="field"><div class="label">Vibe</div><div class="chips">${VIBES.map(v=>`<button class="chip" aria-pressed="${S.vibe===v[0]}" data-act="vibe" data-v="${v[0]}">${v[1]}</button>`).join('')}</div></div>
+   <div class="field"><div class="label">Pace</div><div class="seg">${['relaxed','balanced','fast'].map(p=>`<button aria-pressed="${S.pace===p}" data-act="pace" data-v="${p}">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div></div>
+   <div class="field"><div style="display:flex;justify-content:space-between"><label class="label" for="i-bud">Budget per day</label><span class="num" id="i-budv">${eur(S.budget)}</span></div>
+     <input id="i-bud" type="range" min="0" max="300" step="10" value="${S.budget}" data-f="budget"></div>
+   <div class="field switch"><div><div class="t">Adjust for rain</div><div class="s muted">Use indoor places on rainy days</div></div><button role="switch" aria-checked="${S.autoRain}" aria-label="Adjust for rain" data-act="autoRain"></button></div>
+   <button class="btn" data-act="generate"><span>Build my plan</span>${ic('arrow')}</button>
+  </div></div></div>`;
+}
+function replaceSheet(){
+  const P=S.plan,cur=P.days[S.activeDay][ui.replaceIdx];if(!cur)return'';
+  const used=new Set(P.days.flat().map(s=>s.id)),f=forecast(S.dest,addDays(S.start,S.activeDay)),ref=byId(cur.id);
+  const alts=nearestTo(ref,PLACES.filter(p=>p.city===S.dest&&!used.has(p.id)&&(!(S.autoRain&&wetDay(f))||p.indoor)));
+  return`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Replace stop">
+  <header><b>Replace ${esc(ref.name)}</b><button class="iconbtn" data-act="closeSheet" aria-label="Close">${ic('close')}</button></header>
+  ${alts.length?alts.map(p=>`<div class="row"><div class="grow"><div class="t">${esc(p.name)}</div><div class="s">${km(ref,p).toFixed(1)} km from here · ${p.dur} min · ${p.cost?eur(p.cost):'Free'}</div></div><button class="btn sec sm" data-act="doReplace" data-id="${p.id}">Use</button></div>`).join(''):'<div class="row"><div class="s">No other places available.</div></div>'}
+  </div></div>`;
+}
+function timeSheet(){
+  const x=schedule(S.plan.days[S.activeDay],S.dest)[ui.timeIdx];if(!x)return'';
+  return`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Edit time">
+  <header><b>Start time</b><button class="iconbtn" data-act="closeSheet" aria-label="Close">${ic('close')}</button></header>
+  <div class="body"><div class="field"><label class="label" for="i-time">${esc(x.p.name)}</label><input class="input" id="i-time" type="time" value="${hm(x.start)}"></div>
+  <div class="btnrow"><button class="btn" data-act="timeAuto"><span>Automatic</span></button><button class="btn pri" data-act="timeSet"><span>Set time</span></button></div></div></div></div>`;
+}
+function tightSheet(){
+  return`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Busy day">
+  <header><b>This may make your day tighter</b><button class="iconbtn" data-act="closeSheet" aria-label="Close">${ic('close')}</button></header>
+  <div class="body"><p class="muted" style="margin-bottom:24px">You would have ${esc(ui.tight.reason)} on this day, which is already close to a full schedule.</p>
+  <div class="btnrow" style="grid-template-columns:1fr"><button class="btn" data-act="keepAdd"><span>Keep it anyway</span></button><button class="btn" data-act="closeSheet"><span>Skip for now</span></button></div></div></div></div>`;
+}
+function txnSheet(){
+  return`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Add expense">
+  <header><b>Add expense</b><button class="iconbtn" data-act="closeSheet" aria-label="Close">${ic('close')}</button></header>
+  <div class="body">
+   <div class="field"><label class="label" for="t-title">What was it</label><input class="input" id="t-title" maxlength="40" placeholder="Lunch at the market"></div>
+   <div class="field"><label class="label" for="t-cat">Category</label><select class="select" id="t-cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+   <div class="field"><label class="label" for="t-amt">Amount (€)</label><input class="input mono" id="t-amt" inputmode="decimal" placeholder="12.50">${ui.txnErr?`<div class="err">${ui.txnErr}</div>`:''}</div>
+   <button class="btn" data-act="saveTxn"><span>Save</span>${ic('plus')}</button>
+  </div></div></div>`;
+}
+function chatSheet(){
+  const sug=['What’s the weather?','Coffee near my next stop','How far is my route?','How much is left?'];
+  return`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="TinTin assistant">
+  <header><b>TinTin</b><button class="iconbtn" data-act="closeSheet" aria-label="Close">${ic('close')}</button></header>
+  <div class="chat" id="chat">${ui.chat.map(m=>`<div class="msg ${m.me?'me':''}">${esc(m.t)}</div>`).join('')}</div>
+  <div class="sugg">${sug.map(s=>`<button class="chip" data-act="ask" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+  <div class="chatbar"><input class="input" id="c-in" placeholder="Ask TinTin" autocomplete="off"><button class="btn" data-act="send" aria-label="Send">${ic('send')}</button></div>
+  </div></div>`;
+}
+
+/* ---------- TinTin: rule-based replies over the catalogue, forecast and plan ---------- */
+function reply(q){
+  q=q.toLowerCase();const city=S.dest,P=S.plan;
+  if(/weather|rain|forecast|umbrella|cold|warm|snow|temperature/.test(q)){
+    if(P){return P.days.map((_,i)=>{const f=forecast(city,addDays(S.start,i));return`Day ${i+1} (${fmtDate(S.start,i)}): ${f.cond}, ${f.hi}°/${f.lo}°C, ${f.rain}% rain`}).join('\n')+(P.days.some((_,i)=>wetDay(forecast(city,addDays(S.start,i))))?'\nBring an umbrella on the wet days. Plan view can switch their outdoor stops to indoor ones.':'');}
+    const f=forecast(city,todayISO());return`${city} today: ${f.cond}, ${f.hi}°/${f.lo}°C, ${f.rain}% chance of rain.`;
+  }
+  if(/coffee|cafe|café|eat|food|lunch|hungry|restaurant|snack|fika/.test(q)){
+    const d=P?Math.min(S.activeDay,P.days.length-1):0,sc=P?schedule(P.days[d],city):[],ref=sc.length?sc[0].p:CITIES[city];
+    const used=new Set(P?P.days.flat().map(s=>s.id):[]);
+    const c=nearestTo(ref,PLACES.filter(p=>p.city===city&&p.vibes.includes('cafe')&&!used.has(p.id)))[0]||nearestTo(ref,PLACES.filter(p=>p.city===city&&p.vibes.includes('cafe')))[0];
+    if(!c)return'I could not find a food stop in this city.';
+    const l=leg(ref,c);return`Closest food stop to ${sc.length?'your first stop':'the city centre'}: ${c.name}, ${l.d.toFixed(1)} km away (${l.min} min ${l.mode==='walk'?'on foot':'by transit'}). About ${eur(c.cost)} per person, open ${hm(c.open*60)}–${c.close===24?'24:00':hm(c.close*60)}.`;
+  }
+  if(/route|far|distance|next|stop|where|plan|time/.test(q)){
+    if(!P)return'You have no plan yet. Tap Plan my journey and I can walk you through the route.';
+    const d=Math.min(S.activeDay,P.days.length-1),sc=schedule(P.days[d],city);if(!sc.length)return'Day '+(d+1)+' has no stops yet.';
+    const t=totals(sc,city);return`Day ${d+1}: ${sc.length} stops, ${t.km.toFixed(1)} km and about ${t.min} min of travel between stops.\nFirst stop: ${sc[0].p.name} at ${hm(sc[0].start)}.`;
+  }
+  if(/budget|spent|left|cost|money|price|euro|wallet/.test(q)){
+    if(!S.trip)return`Your daily budget is ${eur(S.budget)}. Confirm a plan to open a trip wallet.`;
+    const spent=S.txns.filter(t=>t.amt<0).reduce((a,t)=>a-t.amt,0),top=S.txns.filter(t=>t.amt>0).reduce((a,t)=>a+t.amt,0),left=S.trip.budget+top-spent;
+    return`You have ${eur(left)} left of ${eur(S.trip.budget+top)}. That is about ${eur(Math.max(0,Math.round(left/S.trip.days*100)/100))} per day.`;
+  }
+  if(/hi|hello|hey|moin|hallo/.test(q))return'Hello! I can help with the forecast, a nearby coffee, your route or your budget.';
+  return'I can help with the weather, a nearby coffee or meal, your route, or your budget. Try one of the suggestions below.';
+}
+
+/* ---------- Render ---------- */
+function render(){
+  const views={home:homeView,plan:planView,map:mapView,wallet:walletView,profile:profileView};
+  const app=document.getElementById('app'),y=window.scrollY;
+  app.innerHTML=views[S.tab]()+`<nav class="nav" aria-label="Main">${NAV.map(n=>`<button data-act="go" data-tab="${n[0]}" ${S.tab===n[0]?'aria-current="page"':''}>${ic(n[2],'lg')}<span>${n[1]}</span></button>`).join('')}</nav>`;
+  let L=`<div class="fab"><button data-act="openChat" aria-label="Ask TinTin">${ic('chat','lg')}<span>TinTin</span></button></div>`;
+  const sh={intent:intentSheet,replace:replaceSheet,time:timeSheet,tight:tightSheet,txn:txnSheet,chat:chatSheet};
+  if(ui.sheet&&sh[ui.sheet])L+=sh[ui.sheet]();
+  if(ui.toast)L+=`<div class="toast" role="status"><span>${esc(ui.toast.msg)}</span>${ui.toast.undo?'<button data-act="undo">Undo</button>':''}</div>`;
+  document.getElementById('layer').innerHTML=L;
+  if(ui.sheet==='chat'){const c=document.getElementById('chat');if(c)c.scrollTop=c.scrollHeight}
+  window.scrollTo(0,y);save();
+}
+let toastT;
+function toast(msg,undo){ui.toast={msg,undo};clearTimeout(toastT);toastT=setTimeout(()=>{ui.toast=null;ui.undoData=null;render()},6000)}
+function syncTabUrl(tab){
+  try{
+    if(location.protocol!=='about:')history.replaceState(null,'',location.pathname+location.search+'#'+tab);
+  }catch(e){/* Embedded preview documents may not allow History API URL updates. */}
+}
+function go(tab){S.tab=tab;ui.sheet=null;syncTabUrl(tab);window.scrollTo(0,0);render()}
+
+/* ---------- Actions ---------- */
+function validate(){
+  const e={};
+  if(!S.start)e.date='Pick a start date to continue';
+  else if(S.start<todayISO())e.date='The start date is in the past';
+  if(S.days>30)e.days='Trips over 30 days are not supported. Split it into smaller plans.';
+  ui.errors=e;return!Object.keys(e).length;
+}
+function buildPlan(){const r=generate(S);S.plan={days:r.days,notes:r.notes,flags:r.flags};S.activeDay=0;S.confirmed=false}
+function ask(q){q=q.trim();if(!q)return;ui.chat.push({me:1,t:q},{me:0,t:reply(q)});render()}
+const A={
+ go(el){go(el.dataset.tab)},
+ theme(){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark';render()},
+ pickCity(el){S.dest=el.dataset.c;ui.sheet='intent';ui.errors={};render()},
+ openIntent(){ui.sheet='intent';ui.errors={};render()},
+ openChat(){ui.sheet='chat';render()},
+ closeSheet(){ui.sheet=null;ui.tight=null;ui.txnErr='';render()},
+ scrim(el,ev){if(ev.target===el)A.closeSheet()},
+ dm(){S.days=Math.max(1,S.days-1);ui.errors={};render()},
+ dp(){S.days=Math.min(31,S.days+1);if(S.days>30)validate();else ui.errors={};render()},
+ vibe(el){S.vibe=el.dataset.v;render()},
+ pace(el){S.pace=el.dataset.v;render()},
+ autoRain(){S.autoRain=!S.autoRain;render()},
+ generate(){
+  if(!validate()){render();return}
+  ui.sheet=null;ui.loading=true;S.tab='plan';history.replaceState(null,'','#plan');render();
+  setTimeout(()=>{buildPlan();ui.loading=false;render()},1200);
+ },
+ day(el){S.activeDay=+el.dataset.i;render()},
+ up(el){const s=S.plan.days[S.activeDay],i=+el.dataset.i;if(i>0){[s[i-1],s[i]]=[s[i],s[i-1]];s.forEach(x=>x.custom=null);render()}},
+ down(el){const s=S.plan.days[S.activeDay],i=+el.dataset.i;if(i<s.length-1){[s[i+1],s[i]]=[s[i],s[i+1]];s.forEach(x=>x.custom=null);render()}},
+ optimize(){const s=S.plan.days[S.activeDay];const before=totals(schedule(s,S.dest),S.dest).km;
+  S.plan.days[S.activeDay]=nearestOrder(s.map(x=>x.id),S.dest).map(id=>({id,custom:null}));
+  const after=totals(schedule(S.plan.days[S.activeDay],S.dest),S.dest).km;toast(after<before-0.05?`Route shortened by ${(before-after).toFixed(1)} km`:'This route is already the shortest');render()},
+ remove(el){const s=S.plan.days[S.activeDay],i=+el.dataset.i;const [r]=s.splice(i,1);ui.undoData={day:S.activeDay,i,r};toast(`${byId(r.id).name} removed`,true);render()},
+ undo(){const u=ui.undoData;if(u){S.plan.days[u.day].splice(u.i,0,u.r);ui.undoData=null;ui.toast=null;render()}},
+ replace(el){ui.sheet='replace';ui.replaceIdx=+el.dataset.i;render()},
+ doReplace(el){S.plan.days[S.activeDay][ui.replaceIdx]={id:el.dataset.id,custom:null};ui.sheet=null;toast(`${byId(el.dataset.id).name} added`);render()},
+ editTime(el){ui.sheet='time';ui.timeIdx=+el.dataset.i;render()},
+ timeSet(){const v=document.getElementById('i-time').value;if(v)S.plan.days[S.activeDay][ui.timeIdx].custom=toMin(v);ui.sheet=null;render()},
+ timeAuto(){S.plan.days[S.activeDay][ui.timeIdx].custom=null;ui.sheet=null;render()},
+ add(el){
+  const stops=S.plan.days[S.activeDay],cand={id:el.dataset.id,custom:null},why=tight(stops.concat([cand]),S.dest);
+  if(why){ui.tight={reason:why,cand};ui.sheet='tight';render();return}
+  stops.push(cand);toast(`${byId(cand.id).name} added`);render();
+ },
+ keepAdd(){S.plan.days[S.activeDay].push(ui.tight.cand);toast('Added. Your day is packed.');ui.sheet=null;ui.tight=null;render()},
+ relax(){S.pace='relaxed';buildPlan();toast('Rebuilt at 2 stops a day');render()},
+ swapIndoor(){
+  const d=S.activeDay,stops=S.plan.days[d],used=new Set(S.plan.days.flat().map(s=>s.id));let n=0;
+  stops.forEach((s,i)=>{const p=byId(s.id);if(p.indoor)return;
+    const alt=nearestTo(p,PLACES.filter(q=>q.city===S.dest&&q.indoor&&!used.has(q.id)))[0];
+    if(alt){used.add(alt.id);stops[i]={id:alt.id,custom:null};n++}});
+  S.plan.days[d]=nearestOrder(stops.map(s=>s.id),S.dest).map(id=>({id,custom:null}));
+  if(!S.plan.flags)S.plan.flags=[];if(n&&!S.plan.flags.includes(d))S.plan.flags.push(d);
+  toast(n?`Swapped ${n} outdoor stop${n>1?'s':''} for indoor places`:'No indoor alternatives left');render();
+ },
+ reroll(){S.seed++;const days=S.days;S.days=S.plan.days.length;buildPlan();S.days=days;toast('New suggestions');render()},
+ confirm(){
+  S.confirmed=true;const days=S.plan.days.length,total=S.budget*days;
+  if(!S.trip||S.trip.autoMint)S.trip={name:`${S.dest} trip`,budget:total,days,autoMint:true};else{S.trip.budget=total;S.trip.days=days}
+  toast('Trip saved. Your wallet is ready.');go('home');
+ },
+ openTxn(){ui.sheet='txn';ui.txnErr='';render()},
+ saveTxn(){
+  const title=document.getElementById('t-title').value.trim(),cat=document.getElementById('t-cat').value,amt=parseFloat(document.getElementById('t-amt').value.replace(',','.'));
+  if(!(amt>0)){ui.txnErr='Enter an amount greater than 0';render();document.getElementById('t-title').value=title;return}
+  S.txns.unshift({id:'t'+Date.now(),title:title||cat,cat,amt:cat==='Top up'?amt:-amt,date:todayISO()});
+  ui.sheet=null;ui.txnErr='';render();
+ },
+ delTxn(el){S.txns=S.txns.filter(t=>t.id!==el.dataset.id);render()},
+ ask(el){ask(el.dataset.q)},
+ send(){const i=document.getElementById('c-in');ask(i.value)},
+ reset(){S=fresh();ui={sheet:null,errors:{},loading:false,toast:null,chat:ui.chat.slice(0,1)};try{localStorage.removeItem(KEY)}catch(e){}go('home')}
+};
+document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f)f(el,ev)});
+document.addEventListener('input',ev=>{const f=ev.target.dataset&&ev.target.dataset.f;if(f==='budget'){S.budget=+ev.target.value;document.getElementById('i-budv').textContent=eur(S.budget);save()}});
+document.addEventListener('change',ev=>{const f=ev.target.dataset&&ev.target.dataset.f;if(!f)return;
+  if(f==='dest')S.dest=ev.target.value;if(f==='start'){S.start=ev.target.value;ui.errors.date=null}render()});
+document.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'&&ui.sheet)A.closeSheet();
+  if(ev.key==='Enter'&&ev.target.id==='c-in'){ev.preventDefault();ask(ev.target.value)}
+});
+window.addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(NAV.some(n=>n[0]===t)&&t!==S.tab){S.tab=t;render()}});
+(function boot(){const t=location.hash.slice(1);if(NAV.some(n=>n[0]===t))S.tab=t;if(S.start<todayISO())S.start=tomorrowISO();render()})();
+</script>
+</body>
+</html>
